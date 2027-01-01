@@ -3,3 +3,5 @@ test-results/
 .DS_Store
 Thumbs.db
 *.log
+
+playwright-report/
