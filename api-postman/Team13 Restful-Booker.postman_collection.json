@@ -1,0 +1,1461 @@
+{
+ "info": {
+  "_postman_id": "f904d276-4075-4e08-820a-9153e0a1106c",
+  "name": "Team13 Restful-Booker (TC-API-001..015)",
+  "description": "SENG303 Team 13 Manual Suite v1.0, API cases. Once TC-API-001'i calistirin. En sonda Z Cleanup.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "TC-API-001 POST /auth gecerli bilgi",
+   "description": "Smoke. Once bunu calistirin.",
+   "item": [
+    {
+     "name": "Valid credentials",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"admin\",\"password\":\"password123\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"token bos olmayan string\", () => { const t = pm.response.json().token; pm.expect(t).to.be.a(\"string\").and.not.empty; pm.environment.set(\"token\", t); });",
+         "pm.test(\"10 sn icinde\", () => pm.expect(pm.response.responseTime).to.be.below(10000));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-002 POST /auth gecersiz",
+   "description": "",
+   "item": [
+    {
+     "name": "(a) wrong password",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"admin\",\"password\":\"wrongpass13\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token verilmedi\", () => pm.expect(pm.response.json().token).to.be.undefined);",
+         "pm.test(\"5xx degil\", () => pm.expect(pm.response.code).to.be.below(500));",
+         "console.log(\"BASELINE status:\", pm.response.code, pm.response.text());"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "(b) missing username",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"password\":\"password123\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token verilmedi\", () => pm.expect(pm.response.json().token).to.be.undefined);",
+         "pm.test(\"5xx degil\", () => pm.expect(pm.response.code).to.be.below(500));",
+         "console.log(\"BASELINE status:\", pm.response.code, pm.response.text());"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "(c) empty body",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token verilmedi\", () => pm.expect(pm.response.json().token).to.be.undefined);",
+         "pm.test(\"5xx degil\", () => pm.expect(pm.response.code).to.be.below(500));",
+         "console.log(\"BASELINE status:\", pm.response.code, pm.response.text());"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-003 GET /booking liste ve filtre",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A003",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A003\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bookingid\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().bookingid).to.be.a(\"number\"); });",
+         "const j = pm.response.json();",
+         "pm.environment.set(\"id\", j.bookingid);",
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2 list without filter",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve dizi\", () => { pm.response.to.have.status(200); const a = pm.response.json(); pm.expect(a).to.be.an(\"array\"); a.forEach(x => pm.expect(x.bookingid).to.be.a(\"number\")); });",
+         "pm.test(\"yeni id listede\", () => pm.expect(pm.response.json().map(x => x.bookingid)).to.include(Number(pm.environment.get(\"id\"))));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3 filter firstname=T13A003",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking?firstname=T13A003"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200, tam 1 oge, dogru id\", () => { pm.response.to.have.status(200); const a = pm.response.json(); pm.expect(a.length).to.eql(1); pm.expect(a[0].bookingid).to.eql(Number(pm.environment.get(\"id\"))); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-004 GET /booking eslesmeyen filtre",
+   "description": "",
+   "item": [
+    {
+     "name": "firstname=NoSuchNameT13",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking?firstname=NoSuchNameT13"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bos dizi []\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.eql([]); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-005 GET /booking/{id} var olan",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A005",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A005\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bookingid\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().bookingid).to.be.a(\"number\"); });",
+         "const j = pm.response.json();",
+         "pm.environment.set(\"id\", j.bookingid);",
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2 GET by id",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve 7 alan dogru\", () => { pm.response.to.have.status(200); const j = pm.response.json();",
+         " pm.expect(j.firstname).to.eql(\"T13A005\"); pm.expect(j.lastname).to.eql(\"Team13Guest\"); pm.expect(j.totalprice).to.eql(150);",
+         " pm.expect(j.depositpaid).to.eql(true); pm.expect(j.bookingdates.checkin).to.eql(\"2026-12-20\"); pm.expect(j.bookingdates.checkout).to.eql(\"2026-12-25\"); pm.expect(j.additionalneeds).to.eql(\"Breakfast\"); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-006 GET /booking/{id} olmayan veya gecersiz id",
+   "description": "",
+   "item": [
+    {
+     "name": "1 id 999999999",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/999999999"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404 ve booking verisi yok\", () => { pm.response.to.have.status(404); pm.expect(pm.response.text()).to.not.include(\"firstname\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2 id abc",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/abc"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"4xx, 5xx degil\", () => { pm.expect(pm.response.code).to.be.within(400, 499); pm.expect(pm.response.text()).to.not.include(\"firstname\"); });",
+         "console.log(\"BASELINE status:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-007 POST /booking gecerli",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A007",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A007\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200, bookingid ve gonderilen degerler\", () => { pm.response.to.have.status(200); const j = pm.response.json();",
+         " pm.expect(j.bookingid).to.be.a(\"number\"); pm.expect(j.booking.firstname).to.eql(\"T13A007\"); pm.expect(j.booking.totalprice).to.eql(150); pm.expect(j.booking.additionalneeds).to.eql(\"Breakfast\");",
+         " pm.environment.set(\"id\", j.bookingid); const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids)); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2 read back",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve ayni degerler\", () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(j.firstname).to.eql(\"T13A007\"); pm.expect(j.totalprice).to.eql(150); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-008 POST /booking eksik alan",
+   "description": "",
+   "item": [
+    {
+     "name": "1 missing lastname",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A008\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"4xx ve bookingid yok (5xx Fail)\", () => { pm.expect(pm.response.code).to.be.within(400, 499); pm.expect(pm.response.text()).to.not.include(\"bookingid\"); });",
+         "console.log(\"BASELINE status:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2 not created",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking?firstname=T13A008"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve []\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.eql([]); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-009 POST /booking totalprice sinirlari",
+   "description": "",
+   "item": [
+    {
+     "name": "1 totalprice 0",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A009a\", \"lastname\": \"Team13Guest\", \"totalprice\": 0, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve totalprice 0\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().booking.totalprice).to.eql(0);",
+         " const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(pm.response.json().bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids)); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2 totalprice -1",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A009b\", \"lastname\": \"Team13Guest\", \"totalprice\": -1, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"4xx ve bookingid yok (kabul edilirse Observation)\", () => { pm.expect(pm.response.code).to.be.within(400, 499); pm.expect(pm.response.text()).to.not.include(\"bookingid\"); });",
+         "console.log(\"STATUS:\", pm.response.code);",
+         "try { const j = pm.response.json(); if (j.bookingid) { const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids)); } } catch (e) {}"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3 totalprice 2147483647",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A009c\", \"lastname\": \"Team13Guest\", \"totalprice\": 2147483647, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve totalprice 2147483647\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().booking.totalprice).to.eql(2147483647);",
+         " const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(pm.response.json().bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids)); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-010 PUT gecerli guncelleme",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A010",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A010\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bookingid\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().bookingid).to.be.a(\"number\"); });",
+         "const j = pm.response.json();",
+         "pm.environment.set(\"id\", j.bookingid);",
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Get token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"admin\",\"password\":\"password123\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token\", () => { pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"token\", pm.response.json().token); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3 PUT with token",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Cookie",
+        "value": "token={{token}}"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A010\", \"lastname\": \"Updated13\", \"totalprice\": 200, \"depositpaid\": false, \"bookingdates\": {\"checkin\": \"2026-12-21\", \"checkout\": \"2026-12-26\"}, \"additionalneeds\": \"Dinner\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve yeni degerler\", () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(j.lastname).to.eql(\"Updated13\"); pm.expect(j.totalprice).to.eql(200); pm.expect(j.depositpaid).to.eql(false); pm.expect(j.bookingdates.checkin).to.eql(\"2026-12-21\"); pm.expect(j.bookingdates.checkout).to.eql(\"2026-12-26\"); pm.expect(j.additionalneeds).to.eql(\"Dinner\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "4 GET confirms",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve ayni yeni degerler\", () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(j.lastname).to.eql(\"Updated13\"); pm.expect(j.totalprice).to.eql(200); pm.expect(j.additionalneeds).to.eql(\"Dinner\"); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-011 PUT yetkisiz ve eksik govde",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A011",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A011\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bookingid\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().bookingid).to.be.a(\"number\"); });",
+         "const j = pm.response.json();",
+         "pm.environment.set(\"id\", j.bookingid);",
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Get token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"admin\",\"password\":\"password123\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token\", () => { pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"token\", pm.response.json().token); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3 PUT WITHOUT token",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A011\", \"lastname\": \"Hacked13\", \"totalprice\": 999, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "4 GET unchanged",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve ilk degerler (booking degismedi)\", () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(j.lastname).to.eql(\"Team13Guest\"); pm.expect(j.totalprice).to.eql(150); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "5 PUT with token, no lastname",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Cookie",
+        "value": "token={{token}}"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A011\", \"totalprice\": 999, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"4xx (5xx Fail)\", () => pm.expect(pm.response.code).to.be.within(400, 499));",
+         "console.log(\"BASELINE status:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "6 GET unchanged",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve ilk degerler (booking degismedi)\", () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(j.lastname).to.eql(\"Team13Guest\"); pm.expect(j.totalprice).to.eql(150); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-012 DELETE gecerli",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A012",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A012\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bookingid\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().bookingid).to.be.a(\"number\"); });",
+         "const j = pm.response.json();",
+         "pm.environment.set(\"id\", j.bookingid);",
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Get token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"admin\",\"password\":\"password123\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token\", () => { pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"token\", pm.response.json().token); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3 DELETE with token",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Cookie",
+        "value": "token={{token}}"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 veya 201\", () => pm.expect([200, 201]).to.include(pm.response.code));",
+         "console.log(\"BASELINE delete status:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "4 GET after delete",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-013 DELETE yetkisiz ve iki kez",
+   "description": "",
+   "item": [
+    {
+     "name": "1 create T13A013",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"firstname\": \"T13A013\", \"lastname\": \"Team13Guest\", \"totalprice\": 150, \"depositpaid\": true, \"bookingdates\": {\"checkin\": \"2026-12-20\", \"checkout\": \"2026-12-25\"}, \"additionalneeds\": \"Breakfast\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve bookingid\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().bookingid).to.be.a(\"number\"); });",
+         "const j = pm.response.json();",
+         "pm.environment.set(\"id\", j.bookingid);",
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\"); ids.push(j.bookingid); pm.environment.set(\"cleanup_ids\", JSON.stringify(ids));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Get token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/auth",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"admin\",\"password\":\"password123\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"token\", () => { pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"token\", pm.response.json().token); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3 DELETE WITHOUT token",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "4 GET still exists",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 ve ilk degerler (booking degismedi)\", () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(j.lastname).to.eql(\"Team13Guest\"); pm.expect(j.totalprice).to.eql(150); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "5 DELETE with token",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Cookie",
+        "value": "token={{token}}"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 veya 201\", () => pm.expect([200, 201]).to.include(pm.response.code)); console.log(\"BASELINE:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "6 DELETE again",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Cookie",
+        "value": "token={{token}}"
+       }
+      ],
+      "url": "{{base_url}}/booking/{{id}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"2xx degil (2xx = Fail)\", () => pm.expect(pm.response.code).to.not.be.within(200, 299));",
+         "console.log(\"BASELINE:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-014 POST /upload gecerli dosya (HTTP)",
+   "description": "Body'de file satirinda sample.txt dosyasini kendiniz secin (Postman dosya yolunu tasimaz).",
+   "item": [
+    {
+     "name": "sample.txt",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "https://the-internet.herokuapp.com/upload",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": "sample.txt"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"File Uploaded! ve dosya adi\", () => { pm.expect(pm.response.text()).to.include(\"File Uploaded!\"); pm.expect(pm.response.text()).to.include(\"sample.txt\"); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TC-API-015 POST /upload bos dosya ve dosyasiz (HTTP)",
+   "description": "(a) icin file satirinda 0 byte'lik empty.txt dosyasini secin.",
+   "item": [
+    {
+     "name": "(a) empty.txt",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "https://the-internet.herokuapp.com/upload",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": "empty.txt"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"File Uploaded! yok ve 5xx degil\", () => { pm.expect(pm.response.text()).to.not.include(\"File Uploaded!\"); pm.expect(pm.response.code).to.be.below(500); });",
+         "console.log(\"BASELINE status:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "(b) no file part",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "https://the-internet.herokuapp.com/upload",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "note",
+         "type": "text",
+         "value": "x"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"4xx ve File Uploaded! yok (5xx Fail)\", () => { pm.expect(pm.response.code).to.be.within(400, 499); pm.expect(pm.response.text()).to.not.include(\"File Uploaded!\"); });",
+         "console.log(\"BASELINE status:\", pm.response.code);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Z Cleanup (en son calistir)",
+   "description": "TC-API-001 calistiktan sonra, token dolu iken calistirin.",
+   "item": [
+    {
+     "name": "Delete leftover bookings",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const ids = JSON.parse(pm.environment.get(\"cleanup_ids\") || \"[]\");",
+         "const base = pm.environment.get(\"base_url\"), token = pm.environment.get(\"token\");",
+         "ids.forEach(id => pm.sendRequest({ url: base + \"/booking/\" + id, method: \"DELETE\", header: { Cookie: \"token=\" + token } }, () => {}));",
+         "console.log(\"Silinmeye calisilan id'ler:\", ids);",
+         "pm.environment.set(\"cleanup_ids\", \"[]\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"servis ayakta (/ping 2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping"
+     }
+    }
+   ]
+  }
+ ]
+}
